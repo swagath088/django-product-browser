@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Product Browser</title>
+</head>
+<body>
+
+<h1>Product Browser</h1>
+
+<select id="category">
+    <option value="">All Categories</option>
+    <option value="Books">Books</option>
+    <option value="Electronics">Electronics</option>
+    <option value="Clothing">Clothing</option>
+    <option value="Sports">Sports</option>
+    <option value="Beauty">Beauty</option>
+    <option value="Toys">Toys</option>
+</select>
+
+<button onclick="applyFilter()">Filter</button>
+
+<hr>
+
+<div id="products"></div>
+
+<br>
+
+<button onclick="previousPage()">Previous</button>
+<button onclick="nextPage()">Next</button>
+
+<script>
+
+let nextCursor = null;
+let cursorHistory = [];
+
+async function loadProducts(cursor=null){
+
+    let category =
+        document.getElementById("category").value;
+
+    let url = "/products/";
+
+    let params = [];
+
+    if(category){
+        params.push(`category=${category}`);
+    }
+
+    if(cursor){
+        params.push(`cursor=${cursor}`);
+    }
+
+    if(params.length > 0){
+        url += "?" + params.join("&");
+    }
+
+    const response = await fetch(url);
+    const data = await response.json();
+
+    nextCursor = data.next_cursor;
+
+    let html = "";
+
+    data.results.forEach(product => {
+        html += `
+            <div>
+                <h3>${product.name}</h3>
+                <p>Category: ${product.category}</p>
+                <p>Price: ₹${product.price}</p>
+                <hr>
+            </div>
+        `;
+    });
+
+    document.getElementById("products").innerHTML = html;
+}
+
+function nextPage(){
+
+    if(nextCursor){
+        cursorHistory.push(nextCursor);
+        loadProducts(nextCursor);
+    }
+}
+
+function previousPage(){
+
+    if(cursorHistory.length > 1){
+
+        cursorHistory.pop();
+
+        const previousCursor =
+            cursorHistory[cursorHistory.length - 1];
+
+        loadProducts(previousCursor);
+    }
+    else{
+        loadProducts();
+    }
+}
+
+function applyFilter(){
+
+    nextCursor = null;
+    cursorHistory = [];
+
+    loadProducts();
+}
+
+loadProducts();
+
+</script>
+
+</body>
+</html>
